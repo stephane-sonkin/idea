@@ -50,13 +50,15 @@ class Idea extends Model
         $counts = $user->ideas()
             ->selectRaw('status, count(*) as count')
             ->groupBy('status')
-            ->pluck('count', 'status');
+            ->pluck('count', 'status')
+            ->map(fn (mixed $count): int => is_numeric($count) ? (int) $count : 0);
 
-        return collect(IdeaStatus::cases())
+        $statusCounts = collect(IdeaStatus::cases())
             ->mapWithKeys(fn (IdeaStatus $status): array => [
-                $status->value => (int) $counts->get($status->value, 0),
-            ])
-            ->put('all', (int) $counts->sum());
+                $status->value => $counts->get($status->value, 0),
+            ]);
+
+        return $statusCounts->put('all', array_sum($statusCounts->all()));
     }
 
     /**

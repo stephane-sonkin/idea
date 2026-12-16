@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreIdeaRequest;
-use App\Http\Requests\UpdateIdeaRequest;
+use App\Actions\CreateIdea;
+use App\Actions\UpdateIdea;
+use App\Http\Requests\IdeaRequest;
+use App\IdeaStatus;
 use App\Models\Idea;
+use App\Models\User;
+use Illuminate\Container\Attributes\CurrentUser;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class IdeaController extends Controller
@@ -16,13 +21,15 @@ class IdeaController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request): View
+    public function index(Request $request, #[CurrentUser] User $user): View
     {
-        $user = Auth::user();
-
         $ideas = $user
             ->ideas()
-            ->when($request->input('status'), fn ($query, $status) => $query->where('status', $status))
+            ->when(
+                in_array($request->input('status'), IdeaStatus::values(), true),
+                fn ($query) => $query->where('status', $request->input('status')),
+            )
+            ->latest()
             ->get();
 
         return view('idea.index', [
@@ -42,17 +49,23 @@ class IdeaController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreIdeaRequest $request): void
+    public function store(IdeaRequest $request, #[CurrentUser] User $user, CreateIdea $action): RedirectResponse
     {
-        //
+        $action->handle($request->validated(), $user);
+
+        return to_route('idea.index')->with('success', 'Idea created!');
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(Idea $idea): void
+    public function show(Idea $idea): View
     {
-        //
+        Gate::authorize('workWith', $idea);
+
+        return view('idea.show', [
+            'idea' => $idea,
+        ]);
     }
 
     /**
@@ -60,22 +73,30 @@ class IdeaController extends Controller
      */
     public function edit(Idea $idea): void
     {
-        //
+        Gate::authorize('workWith', $idea);
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateIdeaRequest $request, Idea $idea): void
+    public function update(IdeaRequest $request, Idea $idea, UpdateIdea $action): RedirectResponse
     {
-        //
+        Gate::authorize('workWith', $idea);
+
+        $action->handle($request->validated(), $idea);
+
+        return to_route('idea.show', $idea)->with('success', 'Idea updated!');
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Idea $idea): void
+    public function destroy(Idea $idea): RedirectResponse
     {
-        //
+        Gate::authorize('workWith', $idea);
+
+        $idea->delete();
+
+        return to_route('idea.index');
     }
 }

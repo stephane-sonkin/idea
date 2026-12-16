@@ -1,7 +1,5 @@
-@php
-    $tag = $attributes->has('href') ? 'a' : 'div';
-@endphp
+@props(['is' => 'a'])
 
-<{{ $tag }} {{ $attributes->class(['block border border-border rounded-lg bg-card p-4 md:text-sm', 'transition hover:border-primary' => $tag === 'a']) }}>
+<{{ $is }} {{ $attributes->class('block border border-border rounded-lg bg-card p-4 md:text-sm') }}>
     {{ $slot }}
-</{{ $tag }}>
+</{{ $is }}>

@@ -1,3 +1,47 @@
+# Projet : Idea
+
+Application pour noter ses idées, avec un statut, des étapes, des liens et une image.
+Je suis en train d'apprendre Laravel : réponds en français et explique tes choix quand ils ne sont pas évidents.
+
+## Stack
+- Laravel 13, PHP 8.5, Pest 5 + pest-plugin-browser, Alpine.js 3, Tailwind v4
+- Pas de Livewire ni d'Inertia : Blade + Alpine
+
+## Commandes
+- Tests navigateur : `php artisan test --compact tests/Browser`
+- Analyse statique : `composer analyse` (Larastan niveau 10, dossier `app/`)
+- Refactoring : `vendor/bin/rector process`
+- Formatage : `vendor/bin/pint --dirty --format agent`
+
+## Conventions
+- Logique métier dans `app/Actions/`, contrôleurs minces
+- Validation toujours dans un FormRequest
+- Chaque fonctionnalité visible par l'utilisateur a un test dans `tests/Browser/`
+- Pas de `@phpstan-ignore` ni de baseline : on corrige la vraie cause
+
+## Tests : toujours tester les cas d'échec
+Pour chaque fonctionnalité, teste le cas qui marche ET les cas où ça doit échouer. Un test qui ne vérifie que le « chemin heureux » ne détecte pas les erreurs.
+- Champ obligatoire manquant (ex. : idée sans titre → refusée)
+- Format invalide (ex. : lien qui n'est pas une URL, statut inexistant)
+- Limites dépassées (ex. : titre trop long, image trop lourde)
+- Fichier invalide (ex. : un PDF ou un fichier texte à la place d'une image)
+- Accès interdit (ex. : invité non connecté, modifier l'idée ou l'étape d'un autre utilisateur)
+
+Pour chaque cas d'échec, vérifie les deux côtés :
+1. Le message d'erreur s'affiche pour l'utilisateur.
+2. Rien n'a été enregistré en base (ex. : `expect($user->ideas()->count())->toBe(0)`).
+
+## Règles de travail
+- Ne commite jamais sans que je le demande
+- Propose la liste des cas de test avant d'écrire les tests
+- Quand tu lances laravel-simplifier, il ne doit lancer ni Pint ni les tests
+- « Revoir le code » = lancer sur **tout le projet**, dans cet ordre : `vendor/bin/rector process`, puis `vendor/bin/pint --format agent`, puis `composer analyse`. Corriger les erreurs Larastan, puis relancer jusqu'à ce que tout passe.
+
+## Pièges connus
+- `php artisan test` sans chemin ne lance PAS les tests navigateur : `phpunit.xml` ne déclare que `tests/Unit` et `tests/Feature`.
+- `tests/Pest.php` n'applique `TestCase` qu'à `Browser` et `Unit` : un test dans `tests/Feature` n'a pas l'application Laravel (erreur « A facade root has not been set »).
+- Tests navigateur Pest : un `<input type="file">` vide arrive comme un `UploadedFile` vide (nom vide, 0 octet). Voir `StoreIdeaRequest::prepareForValidation()`.
+
 <laravel-boost-guidelines>
 === foundation rules ===
 
