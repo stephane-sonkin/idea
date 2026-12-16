@@ -7,6 +7,7 @@ namespace App\Models;
 use App\IdeaStatus;
 use Database\Factories\IdeaFactory;
 use Illuminate\Database\Eloquent\Casts\AsArrayObject;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -75,5 +76,18 @@ class Idea extends Model
     public function steps(): HasMany
     {
         return $this->hasMany(Step::class);
+    }
+
+    /**
+     * The description converted from markdown to safe HTML.
+     *
+     * @return Attribute<string, never>
+     */
+    public function formattedDescription(): Attribute
+    {
+        return Attribute::get(fn (): string => str($this->description)->markdown([
+            'html_input' => 'escape',
+            'allow_unsafe_links' => false,
+        ])->toString());
     }
 }

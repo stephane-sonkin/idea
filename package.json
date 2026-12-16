@@ -17,6 +17,7 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
+        "@tailwindcss/typography": "^0.5.20",
         "alpinejs": "^3.17.5",
         "playwright": "^1.65.1"
     }
